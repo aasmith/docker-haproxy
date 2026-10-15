@@ -8,9 +8,11 @@ fi
 set -eu
 shopt -s extglob
 
-export OS=debian:bookworm-slim
-export AWS_LC_VERSION=v1.66.2
-export AWS_LC_SHA256=d64a46b4f75fa5362da412f1e96ff5b77eed76b3a95685651f81a558c5c9e126
+export OS=debian:trixie-slim
+export GCC_VERSION=14
+
+export AWS_LC_VERSION=v5.11.0
+export AWS_LC_SHA256=8cb24c6e6be1fa7ff05075c4560ca8b537a7ef48f9e6f465af4ea455794d74f4
 
 export PCRE2_VERSION=10.47
 export PCRE2_SHA256=c08ae2388ef333e8403e670ad70c0a11f1eed021fd88308d7e02f596fcd9dc16
@@ -75,6 +77,7 @@ for buildspec in $CROSS_SPECS; do
 
   docker buildx build -f Dockerfile.multiarch -t "$IMAGE_NAME" \
     --build-arg OS \
+    --build-arg GCC_VERSION \
     --build-arg AWS_LC_VERSION \
     --build-arg AWS_LC_SHA256 \
     --build-arg PCRE2_VERSION \

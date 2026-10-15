@@ -3,6 +3,7 @@ ARG OS=
 ARG ARCH=
 ARG TOOLCHAIN=
 ARG TOOLCHAIN_PREFIX=
+ARG GCC_VERSION=
 
 ARG AWS_LC_VERSION=
 ARG AWS_LC_SHA256=
@@ -24,12 +25,13 @@ FROM $OS as builder
 ARG ARCH
 ARG TOOLCHAIN
 ARG ARCH_FLAGS
+ARG GCC_VERSION
 
 RUN dpkg --add-architecture "${ARCH}" && \
     apt-get update && \
     apt-get install --no-install-recommends -y \
-            gcc-12-${TOOLCHAIN} g++-12-${TOOLCHAIN} libc6-dev-${ARCH}-cross make file libc6-dev perl libtext-template-perl \
-            libreadline-dev curl ca-certificates libcrypt-dev:${ARCH} gcc-12 g++-12 binutils-${TOOLCHAIN} binutils \
+            gcc-${GCC_VERSION}-${TOOLCHAIN} g++-${GCC_VERSION}-${TOOLCHAIN} libc6-dev-${ARCH}-cross make file libc6-dev perl libtext-template-perl \
+            libreadline-dev curl ca-certificates libcrypt-dev:${ARCH} gcc-${GCC_VERSION} g++-${GCC_VERSION} binutils-${TOOLCHAIN} binutils \
             cmake ninja-build golang
 
 ### AWS-LC
@@ -40,6 +42,7 @@ ARG ARCH
 ARG TOOLCHAIN
 ARG TOOLCHAIN_PREFIX
 ARG ARCH_FLAGS
+ARG GCC_VERSION
 
 ARG AWS_LC_VERSION
 ARG AWS_LC_SHA256
@@ -52,9 +55,10 @@ RUN curl -OJL https://github.com/aws/aws-lc/archive/refs/tags/${AWS_LC_VERSION}.
     cmake -GNinja \
           -DCMAKE_SYSTEM_NAME=Linux \
           -DCMAKE_SYSTEM_PROCESSOR=${CMAKE_ARCH} \
-          -DCMAKE_C_COMPILER=/usr/bin/${TOOLCHAIN_PREFIX}-gcc-12 \
-          -DCMAKE_CXX_COMPILER=/usr/bin/${TOOLCHAIN_PREFIX}-g++-12 \
-          -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF -DBUILD_SHARED_LIBS=OFF \
+          -DCMAKE_C_COMPILER=/usr/bin/${TOOLCHAIN_PREFIX}-gcc-${GCC_VERSION} \
+          -DCMAKE_CXX_COMPILER=/usr/bin/${TOOLCHAIN_PREFIX}-g++-${GCC_VERSION} \
+          -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF -DBUILD_TOOL=OFF -DBUILD_SHARED_LIBS=OFF \
+          -DCMAKE_C_FLAGS="-march=${ARCH_FLAGS}" -DCMAKE_CXX_FLAGS="-march=${ARCH_FLAGS}" \
           -DCMAKE_INSTALL_PREFIX=/tmp/awslc \
            . && \
     ninja && \
@@ -68,6 +72,7 @@ ARG ARCH
 ARG TOOLCHAIN
 ARG TOOLCHAIN_PREFIX
 ARG ARCH_FLAGS
+ARG GCC_VERSION
 
 ARG PCRE2_VERSION
 ARG PCRE2_SHA256
@@ -76,7 +81,7 @@ RUN curl -OJL "https://github.com/PhilipHazel/pcre2/releases/download/pcre2-${PC
     echo ${PCRE2_SHA256} pcre2-${PCRE2_VERSION}.tar.gz | sha256sum -c && \
     tar zxvf pcre2-${PCRE2_VERSION}.tar.gz && \
     cd pcre2-${PCRE2_VERSION} && \
-    CC=/usr/bin/${TOOLCHAIN_PREFIX}-gcc-12 CFLAGS="-O3 -march=${ARCH_FLAGS} -g" \
+    CC=/usr/bin/${TOOLCHAIN_PREFIX}-gcc-${GCC_VERSION} CFLAGS="-O3 -march=${ARCH_FLAGS} -g" \
     ./configure --prefix=/tmp/pcre2 --disable-shared --enable-jit --host=${TOOLCHAIN} && \
     make install
 
@@ -88,6 +93,7 @@ ARG ARCH
 ARG TOOLCHAIN
 ARG TOOLCHAIN_PREFIX
 ARG ARCH_FLAGS
+ARG GCC_VERSION
 
 ARG LUA_VERSION
 ARG LUA_MD5
@@ -96,7 +102,7 @@ RUN curl -OJL "http://www.lua.org/ftp/lua-${LUA_VERSION}.tar.gz" && \
     echo "${LUA_MD5} lua-${LUA_VERSION}.tar.gz" | md5sum -c && \
     tar zxf lua-${LUA_VERSION}.tar.gz && \
     cd lua-${LUA_VERSION} && \
-    make CC="/usr/bin/${TOOLCHAIN_PREFIX}-gcc-12" \
+    make CC="/usr/bin/${TOOLCHAIN_PREFIX}-gcc-${GCC_VERSION}" \
          MYCFLAGS="-march=${ARCH_FLAGS} -g" \
          AR="/usr/bin/${TOOLCHAIN_PREFIX}-ar rcu" \
          RANLIB=/usr/bin/${TOOLCHAIN_PREFIX}-ranlib && \
@@ -114,6 +120,7 @@ ARG ARCH
 ARG TOOLCHAIN
 ARG TOOLCHAIN_PREFIX
 ARG ARCH_FLAGS
+ARG GCC_VERSION
 
 ARG HAPROXY_MAJOR
 ARG HAPROXY_VERSION
@@ -125,10 +132,10 @@ RUN curl -OJL "http://www.haproxy.org/download/${HAPROXY_MAJOR}/src/haproxy-${HA
     make -C haproxy-${HAPROXY_VERSION} \
       TARGET=linux-glibc \
       ARCH_FLAGS="-march=${ARCH_FLAGS}" \
-      CC=/usr/bin/${TOOLCHAIN_PREFIX}-gcc-12 \
+      CC=/usr/bin/${TOOLCHAIN_PREFIX}-gcc-${GCC_VERSION} \
       USE_SLZ=1 \
       USE_STATIC_PCRE2=1 USE_PCRE2_JIT=1 PCRE2DIR=/tmp/pcre2 \
-      USE_OPENSSL=1 SSL_INC=/tmp/awslc/include SSL_LIB=/tmp/awslc/lib \
+      USE_OPENSSL_AWSLC=1 SSL_INC=/tmp/awslc/include SSL_LIB=/tmp/awslc/lib \
       USE_LUA=1 LUA_LIB=/tmp/lua/lib LUA_INC=/tmp/lua/include \
       USE_PROMEX=1 \
       DESTDIR=/tmp/haproxy PREFIX= \
