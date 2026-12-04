@@ -11,19 +11,19 @@ shopt -s extglob
 export OS=debian:trixie-slim
 export GCC_VERSION=14
 
-export AWS_LC_VERSION=v5.11.0
-export AWS_LC_SHA256=8cb24c6e6be1fa7ff05075c4560ca8b537a7ef48f9e6f465af4ea455794d74f4
+export AWS_LC_VERSION=v5.15.0
+export AWS_LC_SHA256=66e7132566cf2356b16ae79a9b57ea7a75ad6d65a41408753b08569c7db02921
 
-export PCRE2_VERSION=10.47
-export PCRE2_SHA256=c08ae2388ef333e8403e670ad70c0a11f1eed021fd88308d7e02f596fcd9dc16
+export PCRE2_VERSION=10.49
+export PCRE2_SHA256=929f0b20e62879252a15886b06c89f1edef61a363cbd5826fb041080a5e557ae
 
 # See the 'current-version' file for values used for the current build and to reproduce.
 export HAPROXY_MAJOR=$1
 export HAPROXY_VERSION=$2
 export HAPROXY_SHA256=$3
 
-export LUA_VERSION=5.4.7
-export LUA_MD5=fc3f3291353bbe6ee6dec85ee61331e8
+export LUA_VERSION=5.4.9
+export LUA_MD5=e9e07f081bd39b694de8578cd8b7c6e5
 
 # If not running in CI, then this won't be a real build that gets pushed
 if [ -z "${CI-}" ]; then
